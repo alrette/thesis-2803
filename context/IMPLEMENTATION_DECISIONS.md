@@ -991,6 +991,18 @@ Untuk sekarang `run_all_dimensions.py` menerima angkanya manual (`--ex-per-k` / 
 
 **Tes:** sel `eval_tep.ipynb` dijalankan dengan torch diblokir (`sys.modules["torch"] = None`): 10 dari 18 baris `ok`, sama dengan run dengan torch. Dengan torch, `PipelineConfig().bnb_compute_dtype == torch.float16`. Tes lokal (`test_tep_vs_dail`, `test_metrics_summary`, `test_table_threshold`, `test_trial_steps`, `test_token_reduction`, `test_sampling`, `test_trial_tracing`, `test_dail_k_shot`) lulus.
 
+## 50. SLA untuk query tanpa kolom gold: dibiarkan, dicatat sebagai keterbatasan (2026-11-28)
+
+**Ditemukan:** recall kolom DAIL-SQL di sheet `Summary` 95.94%, padahal DAIL mengirim seluruh schema. Penyebabnya, 42 dari 1034 pertanyaan dev punya SQL gold tanpa kolom spesifik (mis. `SELECT count(*) FROM singer`). `extract_ground_truth_schema()` membuang `*` (`__all__`, `_col_id_to_table_column()`), jadi ground truth kosong, dan `compute_sla()` mengisi precision/recall/F1 = 0 untuk pembagian dengan nol (guide 1.1, sudah tertulis di docstring). 992/1034 = 0.9594. Di populasi *non-empty gold schema*, recall kolom DAIL = 1.0.
+
+**Efek yang sama di level tabel:** tabel gold diturunkan dari kolom gold (`compute_sla()`, `level="table"`); tabel di `FROM` tanpa kolom terpilih tidak dicatat (`_collect_col_ids()` hanya membuka `table_units` bertipe subquery). Akibatnya `singer` pada contoh di atas tidak dianggap tabel gold walaupun terkirim, dan query itu tetap mendapat recall tabel 0. Recall tabel DAIL juga 95.94%. Query dengan JOIN tidak terdampak, karena kolom di `ON` ikut tercatat.
+
+**Keputusan peneliti (Opsi A):** `sla.py` tidak diubah. Untuk laporan, angka SLA yang dipakai adalah populasi *non-empty gold schema* (sheet `M1 SLA` / `Retrieval`). 42 query ini disebut sebagai keterbatasan di bab metodologi. Untuk DAIL, populasi non-empty hanya tersedia di level kolom, jadi SLA tabel DAIL tetap dari populasi semua query.
+
+**Alasan:** efeknya kecil (42 dari 1034) dan sama arahnya di ketiga metode, jadi urutan tidak berubah (7B k9, F1 kolom all → non-empty: DAIL 24.25 → 25.27, 1-Stage 31.50 → 32.84, 2-Stage 53.33 → 55.59), dan kesimpulan Dimensi 5 (F1 < 80% untuk semua) tetap. Opsi B (tabel gold juga dari `FROM`) mengubah definisi metrik custom ini dan butuh evaluasi ulang dari raw_logs untuk 18 hasil, sedangkan level kolom untuk `count(*)` tetap tidak bisa dinilai.
+
+**Lokasi:** `src/metrics/sla.py` (tidak berubah); catatan untuk pembaca di `notebooks/rangkuman_insight.ipynb` bagian 3. Analisis recall per query di notebook yang sama (D5.3) membuang query dengan `Gold columns == 0`.
+
 ### F. Baseline DAIL-SQL belum diimplementasikan
 
 🟡 **Sebagian.** Pembanding TEP diputuskan 2026-11-20 (poin 45): B = DAIL-SQL untuk 1-Stage dan 2-Stage, di `eval_tep.ipynb`. Yang masih terbuka: Dimensi 2-6 dengan DAIL dan satu Excel gabungan tiga kondisi. Status 2026-11-11 (poin 43): DAIL-SQL sudah bisa dijalankan dan dievaluasi lewat `notebooks/eval_dail.ipynb`; penggabungan tiga kondisi (Excel, dimensi, `combine_models.py`) belum. Teks asli di bawah dipertahankan sebagai catatan historis.
