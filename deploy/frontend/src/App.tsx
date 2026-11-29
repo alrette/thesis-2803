@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Answer } from "./components/Answer";
+import { Coachmark, type TourKind } from "./components/Coachmark";
 import { Composer } from "./components/Composer";
 import { ErdDialog } from "./components/ErdDialog";
 import { HistoryPanel } from "./components/HistoryPanel";
-import { IconClose, IconHistory, IconMenu, IconPlus } from "./components/icons";
+import { IconClose, IconHelp, IconHistory, IconMenu, IconPlus } from "./components/icons";
 import { Sidebar } from "./components/Sidebar";
 import { executeSql, fetchDatabaseDetail, fetchDatabases, fetchHealth, generateSql } from "./lib/api";
 import { latestConversation, loadConversations, newId, saveConversations } from "./lib/history";
 import { formatSql } from "./lib/sql";
+import { markTutorialSeen, tutorialSeen } from "./lib/tutorial";
 import { useTheme } from "./lib/theme";
 import type { DatabaseDetail, DatabaseSummary, HealthResponse } from "./types/api";
 import type { AssistantMessage, ChatMessage, Conversation, Conversations } from "./types/chat";
@@ -40,6 +42,9 @@ export default function App() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
+
+  const [seen, setSeen] = useState(() => ({ intro: tutorialSeen("intro"), answer: tutorialSeen("answer") }));
+  const [tour, setTour] = useState<{ kind: TourKind; run: number } | null>(null);
 
   useEffect(() => saveConversations(conversations), [conversations]);
 
@@ -97,6 +102,25 @@ export default function App() {
     }
     return null;
   }, [messages]);
+
+  // The guide points at the first finished answer of the open chat; only that answer carries the data-tour targets.
+  const tourAnswerId = useMemo(
+    () => messages.find((m) => m.role === "assistant" && m.status === "done")?.id ?? null,
+    [messages]
+  );
+
+  // Switching chats removes the answer the answer steps point at.
+  useEffect(() => setTour((t) => (t && t.kind !== "intro" ? null : t)), [conversation?.id]);
+
+  // With a finished answer on screen the guide covers everything; before that, only the parts that exist yet.
+  const openGuide = () => setTour((t) => ({ kind: tourAnswerId ? "full" : "intro", run: (t?.run ?? 0) + 1 }));
+
+  const closeGuide = () => {
+    if (tour?.kind !== "answer") markTutorialSeen("intro");
+    if (tour?.kind !== "intro") markTutorialSeen("answer");
+    setSeen((s) => ({ intro: s.intro || tour?.kind !== "answer", answer: s.answer || tour?.kind !== "intro" }));
+    setTour(null);
+  };
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
@@ -177,6 +201,13 @@ export default function App() {
         ? "Waiting for the database schema"
         : null;
 
+  // First visit: the intro once the app can take a question; then the answer steps on the first finished answer.
+  useEffect(() => {
+    if (tour) return;
+    if (!seen.intro && !disabledReason) setTour({ kind: "intro", run: 0 });
+    else if (!seen.answer && tourAnswerId) setTour({ kind: "answer", run: 0 });
+  }, [tour, seen, disabledReason, tourAnswerId]);
+
   const sidebar = (
     <Sidebar
       databases={databases}
@@ -230,6 +261,7 @@ export default function App() {
             onClick={() => setDrawerOpen(true)}
             className="-ml-1.5 rounded-md p-1.5 text-muted hover:bg-sunken hover:text-ink lg:hidden"
             aria-label="Open databases and schema"
+            data-tour="schema-toggle"
           >
             <IconMenu size={17} />
           </button>
@@ -240,15 +272,26 @@ export default function App() {
           <button
             type="button"
             onClick={() => setHistoryOpen(true)}
+            data-tour="history"
             className="inline-flex shrink-0 items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[13px] text-muted transition-colors hover:bg-sunken hover:text-ink"
           >
             <IconHistory size={14} />
             History
           </button>
+          <button
+            type="button"
+            onClick={openGuide}
+            data-tour="guide"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[13px] text-muted transition-colors hover:bg-sunken hover:text-ink"
+          >
+            <IconHelp size={14} />
+            <span className="sr-only sm:not-sr-only">Guide</span>
+          </button>
           {messages.length > 0 && (
             <button
               type="button"
               onClick={newChat}
+              data-tour="new-chat"
               className="inline-flex shrink-0 items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[13px] text-muted transition-colors hover:bg-sunken hover:text-ink"
             >
               <IconPlus size={13} />
@@ -276,6 +319,7 @@ export default function App() {
                         onRetry={() => retry(m)}
                         onSqlChange={(sql) => conversation && patch(conversation.id, m.id, { sql, result: undefined, execError: undefined })}
                         onToggleEdit={() => conversation && patch(conversation.id, m.id, { editing: !m.editing })}
+                        tourTarget={m.id === tourAnswerId}
                       />
                     </li>
                   )
@@ -315,6 +359,8 @@ export default function App() {
           setActiveByDb({});
         }}
       />
+
+      {tour && <Coachmark key={`${tour.kind}-${tour.run}`} kind={tour.kind} onClose={closeGuide} />}
 
       {detail && (
         <ErdDialog
