@@ -4,7 +4,7 @@ import { Coachmark, type TourKind } from "./components/Coachmark";
 import { Composer } from "./components/Composer";
 import { ErdDialog } from "./components/ErdDialog";
 import { HistoryPanel } from "./components/HistoryPanel";
-import { IconClose, IconHelp, IconHistory, IconMenu, IconPlus } from "./components/icons";
+import { IconClose, IconGoogleForms, IconHelp, IconHistory, IconMenu, IconPlus } from "./components/icons";
 import { Sidebar } from "./components/Sidebar";
 import { executeSql, fetchDatabaseDetail, fetchDatabases, fetchHealth, generateSql } from "./lib/api";
 import { latestConversation, loadConversations, newId, saveConversations } from "./lib/history";
@@ -13,6 +13,8 @@ import { markTutorialSeen, tutorialSeen } from "./lib/tutorial";
 import { useTheme } from "./lib/theme";
 import type { DatabaseDetail, DatabaseSummary, HealthResponse } from "./types/api";
 import type { AssistantMessage, ChatMessage, Conversation, Conversations } from "./types/chat";
+
+const QUESTIONNAIRE_URL = "https://forms.gle/fWGrAg7jbnXiF9mNA";
 
 const EMPTY: string[] = [];
 const NO_SCORES: Record<string, number> = {};
@@ -276,7 +278,7 @@ export default function App() {
             className="inline-flex shrink-0 items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[13px] text-muted transition-colors hover:bg-sunken hover:text-ink"
           >
             <IconHistory size={14} />
-            History
+            <span className="sr-only sm:not-sr-only">History</span>
           </button>
           <button
             type="button"
@@ -295,9 +297,20 @@ export default function App() {
               className="inline-flex shrink-0 items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[13px] text-muted transition-colors hover:bg-sunken hover:text-ink"
             >
               <IconPlus size={13} />
-              New chat
+              <span className="sr-only sm:not-sr-only">New chat</span>
             </button>
           )}
+          <a
+            href={QUESTIONNAIRE_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            data-tour="questionnaire"
+            title="Evaluation questionnaire (opens in a new tab)"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-line-strong px-2.5 py-1.5 text-[13px] text-ink transition-colors hover:bg-sunken"
+          >
+            <IconGoogleForms size={15} />
+            <span className="sr-only sm:not-sr-only">Questionnaire</span>
+          </a>
         </header>
 
         <div className="thin-scroll min-h-0 flex-1 overflow-y-auto">
