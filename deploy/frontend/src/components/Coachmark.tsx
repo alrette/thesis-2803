@@ -58,6 +58,10 @@ const INTRO: Step[] = [
   { target: "history", text: "Your chats are saved in this browser. Open an earlier one from History." },
   { target: "theme", text: "Switch between the light and dark theme.", sides: ["right", "top"] },
   { target: "guide", text: "Open this guide again at any time." },
+  {
+    target: "questionnaire",
+    text: "When you're done trying the workbench, fill in the evaluation questionnaire here. It opens in a new tab.",
+  },
 ];
 
 const ANSWER: Step[] = [

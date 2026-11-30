@@ -113,3 +113,19 @@ export const IconHelp = (p: IconProps) => (
     <path d="M8 11.3v.4" />
   </Svg>
 );
+
+/* Google Forms mark in its brand colors, so respondents recognize where the questionnaire opens. */
+export const IconGoogleForms = ({ size = 16, ...rest }: IconProps) => (
+  <svg width={size} height={size} viewBox="0 0 16 16" aria-hidden="true" {...rest}>
+    <path d="M4.5 1h5L13 4.5v9a1.5 1.5 0 01-1.5 1.5h-7A1.5 1.5 0 013 13.5v-11A1.5 1.5 0 014.5 1z" fill="#673AB7" />
+    <path d="M9.5 1v2.5a1 1 0 001 1H13z" fill="#B39DDB" />
+    <g fill="#fff">
+      <circle cx="5.8" cy="8" r="0.65" />
+      <circle cx="5.8" cy="10.2" r="0.65" />
+      <circle cx="5.8" cy="12.4" r="0.65" />
+      <rect x="7.2" y="7.5" width="3.8" height="1" />
+      <rect x="7.2" y="9.7" width="3.8" height="1" />
+      <rect x="7.2" y="11.9" width="3.8" height="1" />
+    </g>
+  </svg>
+);
